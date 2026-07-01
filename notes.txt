@@ -1,0 +1,17 @@
+Crx = website 
+	records clicks regardless of time 
+We360 = app; duration reliable 
+	stats > 0; placeholders 
+	need at least a minute to record clicks 
+	, there are zero rows where mouse_clicks > 0 but duration = 0. They're perfectly correlated. The WE360 agent records both at the same time, so if duration didn't register, clicks didn't either. Clicks don't save anything here the way they did in CRX.	
+Questions: 
+People have chromebooks so when they look at a pdf it opens in chrome right? So that’d be both a crx and we360 stat? 
+We360 seems a lot messier or there really just are more apps that dont require clicking 
+
+* apps_unique: 480 never-active apps removed, 186 kept — including the 18 keyboard-heavy apps with zero mouse clicks
+* we360_stats: 97.7% of rows have both zero clicks AND zero duration → only 1,097 clean rows out of 52,497; placeholders
+
+Caveat  The details file has ~6,967 sub-minute sessions where start_time == end_time — real window flashes we decided to keep. But when those roll up into stats, each contributes 0 to duration. So if an employee used an app only in sub-minute bursts all day, that app's stats row ends up with duration=0 and gets dropped by our filter.
+
+
+We360 trumps all, api trumps crx 
