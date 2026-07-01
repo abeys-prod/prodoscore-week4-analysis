@@ -1,0 +1,71 @@
+WEEK 4 WRITE-UP
+===============
+
+The browser feed captures every website a person visits in Chrome — which domain,
+how many times they clicked, and how long the tab was active. It is presence data:
+you know someone was on Salesforce for 20 minutes but not whether they logged a call
+or read a dashboard. Duration in the browser feed is unreliable (92% of daily rows
+recorded zero), so clicks are the more honest signal of real engagement. After
+filtering out zero-click rows, the browser showed 108 meaningful sites across the
+org — tools people actually interact with, not tabs that load in the background.
+
+The desktop feed goes one level deeper. Instead of watching the browser, the WE360
+agent watches the OS, recording which application has the active window and for how
+long. This makes duration reliable in a way the browser feed is not. More
+importantly, it sees native desktop applications the browser never touches — Adobe
+Photoshop, Illustrator, InDesign, Slack (the app, not a browser tab), Claude
+Desktop, Messages, Todoist. For an employee like Juan Felix, the Adobe suite
+accounts for a large portion of his day that simply does not exist in any other
+feed. The desktop feed also covers only five people in this dataset, so it is a
+deep view of a small group, not a full-org picture.
+
+What they add beyond the products view: In Week 2, the API products (Gmail, Meet,
+Calendar, Salesforce, Slack, and others) explained roughly 56% of active time. The
+browser and desktop feeds plausibly cover much of the remaining 44%, and the
+five-employee comparison makes this concrete. The API tells you what someone did —
+messages sent, meetings attended, CRM actions logged. The browser and desktop tell
+you how long they were actually doing it and fill in the tools the API never
+touches: internal portals, AI tools, design software, Monday.com, customer-facing
+agent platforms.
+
+Our approach to organizing the mess was deduplication rather than keyword
+categorization. The problem with the raw feeds is not just that the strings are
+messy — it is that the same tool appears multiple times across feeds. Slack shows
+up in the API as slack_chats, in WE360 as the native app, and potentially in the
+browser feed as a URL. Count all three and you have triple-counted one person's
+Slack usage. Before any categorization can be meaningful you have to answer a prior
+question: which instance do you trust? We built a three-step deduplication with an
+explicit priority order — WE360 over API over CRX — based on what each feed
+actually measures. WE360 duration is OS-level and reliable; API activity counts are
+precise action records; CRX duration is unreliable and clicks are its best signal.
+Where the same tool appeared in multiple feeds on the same day for the same person,
+we kept the highest-priority instance and dropped the rest. Across the five
+employees with full three-feed coverage, this collapsed 416 CRX rows already
+captured by WE360, and replaced lower-priority CRX entries with their API
+equivalents where a canonical name match existed (for example, all eight Salesforce
+product slugs on a given day rolling into one deduped Salesforce row).
+
+What we could not fully resolve: the canonical name mapping — the bridge between
+slack_chats in the API and slack in WE360 — had to be built by hand for 31 known
+product slugs. Everything else, the long tail of internal URLs, one-off tools, and
+WE360 URLs with paths, has no canonical name and no cross-feed matching. Karen
+Isbister has no WE360 URL data at all, so her Salesforce and Prodoscore time come
+from the CRX feed with its unreliable duration. WE360 URLs with a path beyond the
+root domain do not match the canonical map, so some tools that should deduplicate
+against the API do not. These are not edge cases — they represent the majority of
+rows in the dataset.
+
+If this fed the bigger project: deduplication is actually a prerequisite to any
+meaningful categorization. If you sort raw strings into buckets (CRM, communication,
+design, research) before deduplicating, you are categorizing noise alongside signal
+and double-counting the same work. Getting to one authoritative instance per person
+per day per tool first means every category built on top of it is measuring
+something real. What I would still worry about is the hand-built canonical map not
+scaling. It currently covers 31 known API slugs and six WE360 domains. A real
+deployment across many clients with hundreds of tools would need this automated —
+probably fuzzy string matching plus a lookup that gets maintained as new tools
+appear. The harder worry is tools that resist any clean category: is Claude a
+productivity tool, a research tool, or something new the existing buckets were not
+built for? A category scheme designed around email and CRM will have gaps the moment
+AI tools and internal platforms become central to how a role actually works, and
+those gaps are exactly where the most interesting signal lives.
